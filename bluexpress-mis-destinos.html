@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Express — Mis Destinos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito Sans', sans-serif; background: #f0f4f8; }
+    input::placeholder { color: #9ca3af; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + Babel desde CDN, sin instalar nada -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+const REGIONES = ["Región Metropolitana","Región de Valparaíso","Región del Biobío","Región de La Araucanía","Región de Los Lagos","Región de Antofagasta","Región de Coquimbo","Región del Maule","Región de O'Higgins"];
+
+const COMUNAS_POR_REGION = {
+  "Región Metropolitana": ["Cerrillos","Cerro Navia","Conchalí","El Bosque","Estación Central","Huechuraba","Independencia","La Cisterna","La Florida","La Granja","La Pintana","La Reina","Las Condes","Lo Barnechea","Lo Espejo","Lo Prado","Macul","Maipú","Ñuñoa","Pedro Aguirre Cerda","Peñalolén","Providencia","Pudahuel","Quilicura","Quinta Normal","Recoleta","Renca","San Joaquín","San Miguel","San Ramón","Santiago","Vitacura","Puente Alto","San Bernardo","Buin","Colina","Lampa","Melipilla","Talagante","El Monte","Padre Hurtado","Peñaflores"],
+  "Región de Valparaíso": ["Valparaíso","Viña del Mar","Quilpué","Villa Alemana","Quillota","San Antonio"],
+  "Región del Biobío": ["Concepción","Talcahuano","Chiguayante","San Pedro de la Paz","Los Ángeles"],
+  "Región de La Araucanía": ["Temuco","Padre Las Casas","Angol","Villarrica"],
+  "Región de Los Lagos": ["Puerto Montt","Osorno","Castro","Puerto Varas"],
+  "Región de Antofagasta": ["Antofagasta","Calama","Mejillones"],
+  "Región de Coquimbo": ["La Serena","Coquimbo","Ovalle"],
+  "Región del Maule": ["Talca","Curicó","Linares"],
+  "Región de O'Higgins": ["Rancagua","San Fernando","Pichilemu"],
+};
+
+const MALLS_POR_COMUNA = {
+  "Las Condes": [
+    { id:"m1", nombre:"Parque Arauco", direccion:"Av. Kennedy 5413, Las Condes" },
+    { id:"m2", nombre:"Mall Plaza Los Dominicos", direccion:"Av. Vitacura 6882, Las Condes" },
+    { id:"m3", nombre:"Alto Las Condes", direccion:"Av. Presidente Kennedy 9001, Las Condes" },
+  ],
+  "Providencia": [
+    { id:"m4", nombre:"Mall Costanera Center", direccion:"Av. Andrés Bello 2447, Providencia" },
+    { id:"m5", nombre:"Mall Patio Bellavista", direccion:"Pío Nono 73, Providencia" },
+  ],
+  "Ñuñoa": [
+    { id:"m6", nombre:"Mall Plaza Egaña", direccion:"Av. Irarrázaval 4250, Ñuñoa" },
+  ],
+  "Maipú": [
+    { id:"m7", nombre:"Mall Plaza Maipú", direccion:"Av. Américo Vespucio 1501, Maipú" },
+    { id:"m8", nombre:"Mall Outlet Maipú", direccion:"Av. Las Parcelas 25, Maipú" },
+  ],
+  "La Florida": [
+    { id:"m9", nombre:"Mall Plaza Vespucio", direccion:"Av. Vespucio Sur 1501, La Florida" },
+    { id:"m10", nombre:"Plaza Tobalaba", direccion:"Av. Tobalaba 10440, La Florida" },
+  ],
+  "Puente Alto": [
+    { id:"m11", nombre:"Mall Plaza Tobalaba", direccion:"Av. Concha y Toro 2990, Puente Alto" },
+  ],
+  "Valparaíso": [
+    { id:"m12", nombre:"Mall Paseo Valparaíso", direccion:"Pedro Montt 2111, Valparaíso" },
+  ],
+  "Viña del Mar": [
+    { id:"m13", nombre:"Mall Marina Arauco", direccion:"Av. San Martín 501, Viña del Mar" },
+    { id:"m14", nombre:"Mall Viña del Mar", direccion:"Av. Libertad 1348, Viña del Mar" },
+  ],
+  "Concepción": [
+    { id:"m15", nombre:"Mall Plaza del Trébol", direccion:"Autopista Concepción-Talcahuano Km 3, Concepción" },
+    { id:"m16", nombre:"Mall Arauco Concepción", direccion:"Caupolicán 521, Concepción" },
+  ],
+};
+
+const TIPOS_DESTINO = [
+  { id:"tienda",  label:"Tienda",        icon:"🏪", desc:"Local comercial propio o de cliente" },
+  { id:"bodega",  label:"Bodega",        icon:"🏭", desc:"Almacén, depósito o fulfillment" },
+  { id:"cd",      label:"Centro Dist.",  icon:"🏗️",  desc:"Hub logístico o cross-docking" },
+  { id:"mall",    label:"Mall",          icon:"🏬", desc:"Centro comercial (flujo guiado)" },
+  { id:"oficina", label:"Oficina",       icon:"🏢", desc:"Oficinas corporativas o cowork" },
+  { id:"casa",    label:"Casa",          icon:"🏠", desc:"Domicilio residencial" },
+];
+
+const TIPO_RECEPCION = {
+  tienda:["Local / Tienda","Bodega trasera","Conserje"],
+  bodega:["Andén de carga","Portería","Bodega entrada"],
+  cd:["Andén principal","Andén secundario","Portería CD"],
+  mall:["Andén","Estacionamiento carga","Ingreso principal","Muelle"],
+  oficina:["Recepción","Conserje","Bodega"],
+  casa:["Puerta principal","Conserje edificio","Vecino"],
+};
+
+const INSTRUCCIONES_CHIPS = ["Llamar 15 min antes de llegar","Preguntar por encargado de bodega","Acceso por calle lateral","Dejar con conserje si no hay nadie","Ingresar por andén trasero","Coordinar con jefe de turno"];
+const NIVELES = ["Nivel 1","Nivel 2","Nivel 3","Subterráneo","Terraza","Piso 4","Piso 5"];
+const TIPO_MAP = Object.fromEntries(TIPOS_DESTINO.map(t=>[t.id,t]));
+
+const DESTINOS_MOCK = [
+  { id:"d1", tipo:"tienda", nombre:"Tienda Parque Arauco", direccion:"Av. Kennedy 5413, Las Condes", comuna:"Las Condes", region:"Región Metropolitana", horario:"10:00 – 14:00", recepcion:"Local / Tienda", instrucciones:["Llamar 15 min antes de llegar"] },
+  { id:"d2", tipo:"bodega", nombre:"Bodega Central Quilicura", direccion:"Av. Manuel Antonio Matta 1820, Quilicura", comuna:"Quilicura", region:"Región Metropolitana", horario:"08:00 – 12:00", recepcion:"Andén de carga", instrucciones:["Ingresar por andén trasero"] },
+  { id:"d3", tipo:"mall", nombre:"Tienda Adidas – Local 305", mallNombre:"Parque Arauco", mallDireccion:"Av. Kennedy 5413, Las Condes", local:"305", acceso:"Andén", nivel:"Nivel 1", comuna:"Las Condes", region:"Región Metropolitana", horario:"10:00 – 14:00", instrucciones:[] },
+];
+
+// ── Atoms ──────────────────────────────────────────────────────────────────────
+
+function Label({ children, required }) {
+  return (
+    <label style={{ display:"block", fontSize:"12.5px", fontWeight:"700", color:"#374151", marginBottom:"5px" }}>
+      {children}{required && <span style={{ color:"#ef4444", marginLeft:2 }}>*</span>}
+    </label>
+  );
+}
+
+function BxInput({ label, required, value, onChange, placeholder, error, hint, disabled, maxLength }) {
+  const [f, setF] = useState(false);
+  return (
+    <div>
+      {label && <Label required={required}>{label}</Label>}
+      <input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}
+        disabled={disabled} maxLength={maxLength}
+        onFocus={()=>setF(true)} onBlur={()=>setF(false)}
+        style={{ width:"100%", boxSizing:"border-box", border:`1.5px solid ${error?"#ef4444":f?"#1a56a0":disabled?"#e5e7eb":"#d1d5db"}`, borderRadius:"8px", padding:"9px 12px", fontSize:"13.5px", color:disabled?"#9ca3af":"#1a202c", background:disabled?"#f3f4f6":"#fff", outline:"none", fontFamily:"inherit", transition:"border-color 0.15s", boxShadow:f&&!error?"0 0 0 3px rgba(26,86,160,0.1)":"none", cursor:disabled?"not-allowed":"text" }} />
+      {hint&&!error&&<p style={{ fontSize:"11.5px", color:"#9ca3af", marginTop:3 }}>{hint}</p>}
+      {error&&<p style={{ fontSize:"11.5px", color:"#ef4444", marginTop:3 }}>⚠ {error}</p>}
+    </div>
+  );
+}
+
+function BxSelect({ label, required, value, onChange, options=[], placeholder, error, disabled }) {
+  const [open,setOpen]=useState(false);
+  const [q,setQ]=useState("");
+  const filtered=options.filter(o=>o.toLowerCase().includes(q.toLowerCase()));
+  if(disabled) return (
+    <div>
+      {label&&<Label required={required}>{label}</Label>}
+      <div style={{ border:"1.5px solid #e5e7eb", borderRadius:"8px", padding:"9px 12px", fontSize:"13.5px", color:"#9ca3af", background:"#f3f4f6" }}>{value||placeholder}</div>
+    </div>
+  );
+  return (
+    <div style={{ position:"relative" }}>
+      {label&&<Label required={required}>{label}</Label>}
+      <div onClick={()=>setOpen(!open)} style={{ border:`1.5px solid ${error?"#ef4444":open?"#1a56a0":"#d1d5db"}`, borderRadius:"8px", padding:"9px 12px", fontSize:"13.5px", color:value?"#1a202c":"#9ca3af", background:"#fff", cursor:"pointer", display:"flex", justifyContent:"space-between", alignItems:"center", userSelect:"none", boxShadow:open?"0 0 0 3px rgba(26,86,160,0.1)":"none" }}>
+        <span>{value||placeholder}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5"><polyline points={open?"18 15 12 9 6 15":"6 9 12 15 18 9"}/></svg>
+      </div>
+      {open&&(
+        <div style={{ position:"absolute", top:"calc(100% + 4px)", left:0, right:0, background:"#fff", border:"1.5px solid #e5e7eb", borderRadius:"8px", zIndex:300, boxShadow:"0 8px 24px rgba(0,0,0,0.12)", overflow:"hidden" }}>
+          {options.length>6&&(
+            <div style={{ padding:"8px", borderBottom:"1px solid #f3f4f6" }}>
+              <input autoFocus value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar..." style={{ width:"100%", boxSizing:"border-box", border:"1.5px solid #e5e7eb", borderRadius:"6px", padding:"7px 10px", fontSize:"13px", outline:"none", fontFamily:"inherit" }} />
+            </div>
+          )}
+          <div style={{ maxHeight:"200px", overflowY:"auto" }}>
+            {filtered.map(opt=>(
+              <div key={opt} onClick={()=>{onChange(opt);setOpen(false);setQ("");}}
+                style={{ padding:"9px 14px", fontSize:"13.5px", color:opt===value?"#1a56a0":"#374151", background:opt===value?"#eff6ff":"transparent", cursor:"pointer", fontWeight:opt===value?"700":"400" }}
+                onMouseEnter={e=>{if(opt!==value)e.currentTarget.style.background="#f9fafb";}}
+                onMouseLeave={e=>{if(opt!==value)e.currentTarget.style.background="transparent";}}
+              >{opt}</div>
+            ))}
+            {filtered.length===0&&<div style={{ padding:"12px 14px", color:"#9ca3af", fontSize:"13px" }}>Sin resultados</div>}
+          </div>
+        </div>
+      )}
+      {error&&<p style={{ fontSize:"11.5px", color:"#ef4444", marginTop:3 }}>⚠ {error}</p>}
+    </div>
+  );
+}
+
+function Chips({ options, selected, onToggle }) {
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"7px" }}>
+      {options.map(opt=>{
+        const on=selected.includes(opt);
+        return <button key={opt} onClick={()=>onToggle(opt)} style={{ background:on?"#eff6ff":"#fff", border:`1.5px solid ${on?"#1a56a0":"#d1d5db"}`, borderRadius:"8px", padding:"6px 12px", color:on?"#1a56a0":"#6b7280", fontSize:"12px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit", transition:"all 0.15s" }}>{opt}</button>;
+      })}
+    </div>
+  );
+}
+
+function BtnGroup({ options, value, onChange }) {
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"7px" }}>
+      {options.map(opt=>{
+        const on=value===opt;
+        return <button key={opt} onClick={()=>onChange(opt)} style={{ background:on?"#003087":"#fff", border:`1.5px solid ${on?"#003087":"#d1d5db"}`, borderRadius:"8px", padding:"7px 14px", color:on?"#fff":"#6b7280", fontSize:"12.5px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit", transition:"all 0.15s" }}>{opt}</button>;
+      })}
+    </div>
+  );
+}
+
+// ── Ventanas Horario ─────────────────────────────────────────────────────────
+const HORAS = Array.from({length:48},(_,i)=>{const h=Math.floor(i/2);const m=i%2===0?"00":"30";return `${String(h).padStart(2,"0")}:${m}`;});
+
+function TimeSelect({ value, onChange }) {
+  const [open,setOpen]=useState(false);
+  return (
+    <div style={{ position:"relative" }}>
+      <div onClick={()=>setOpen(!open)} style={{ border:`1.5px solid ${open?"#1a56a0":"#d1d5db"}`, borderRadius:"7px", padding:"6px 10px", fontSize:"13px", fontWeight:"600", color:"#1a202c", background:"#fff", cursor:"pointer", display:"flex", alignItems:"center", gap:"6px", userSelect:"none", minWidth:"78px", justifyContent:"space-between", boxShadow:open?"0 0 0 3px rgba(26,86,160,0.1)":"none" }}>
+        <span>{value}</span>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5"><polyline points={open?"18 15 12 9 6 15":"6 9 12 15 18 9"}/></svg>
+      </div>
+      {open&&(
+        <div style={{ position:"absolute", top:"calc(100% + 3px)", left:0, background:"#fff", border:"1.5px solid #e5e7eb", borderRadius:"8px", zIndex:400, boxShadow:"0 8px 24px rgba(0,0,0,0.12)", overflow:"hidden", width:"96px" }}>
+          <div style={{ maxHeight:"190px", overflowY:"auto" }}>
+            {HORAS.map(h=>(
+              <div key={h} onClick={()=>{onChange(h);setOpen(false);}}
+                style={{ padding:"7px 12px", fontSize:"12.5px", fontWeight:h===value?"700":"400", color:h===value?"#1a56a0":"#374151", background:h===value?"#eff6ff":"transparent", cursor:"pointer" }}
+                onMouseEnter={e=>{if(h!==value)e.currentTarget.style.background="#f9fafb";}}
+                onMouseLeave={e=>{if(h!==value)e.currentTarget.style.background="transparent";}}
+              >{h}</div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VentanasHorario({ ventanas, onChange, error }) {
+  const addVentana = () => {
+    if(ventanas.length>=4) return;
+    onChange([...ventanas, { id: Date.now(), desde:"09:00", hasta:"13:00" }]);
+  };
+  const removeVentana = (id) => onChange(ventanas.filter(v=>v.id!==id));
+  const updateVentana = (id, field, val) => onChange(ventanas.map(v=>v.id===id?{...v,[field]:val}:v));
+
+  const hasOverlap = () => {
+    const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
+    for(let i=0;i<ventanas.length;i++){
+      for(let j=i+1;j<ventanas.length;j++){
+        const a=ventanas[i], b=ventanas[j];
+        if(toMin(a.desde)<toMin(b.hasta) && toMin(b.desde)<toMin(a.hasta)) return true;
+      }
+    }
+    return false;
+  };
+
+  const overlap = hasOverlap();
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"8px" }}>
+      {ventanas.map((v,i)=>{
+        const toMin = t => { const [h,m]=t.split(":").map(Number); return h*60+m; };
+        const invalid = toMin(v.hasta) <= toMin(v.desde);
+        return (
+          <div key={v.id} style={{ display:"flex", alignItems:"center", gap:"8px", background:"#fff", border:`1.5px solid ${invalid?"#fca5a5":"#e5e7eb"}`, borderRadius:"9px", padding:"9px 12px", flexWrap:"wrap" }}>
+            <span style={{ fontSize:"11px", fontWeight:"800", color:"#9ca3af", minWidth:"18px", fontFamily:"monospace" }}>V{i+1}</span>
+            <div style={{ display:"flex", alignItems:"center", gap:"8px", flex:1 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:"6px" }}>
+                <span style={{ fontSize:"12px", color:"#6b7280", fontWeight:"600" }}>Desde</span>
+                <TimeSelect value={v.desde} onChange={val=>updateVentana(v.id,"desde",val)} />
+              </div>
+              <span style={{ color:"#d1d5db" }}>→</span>
+              <div style={{ display:"flex", alignItems:"center", gap:"6px" }}>
+                <span style={{ fontSize:"12px", color:"#6b7280", fontWeight:"600" }}>Hasta</span>
+                <TimeSelect value={v.hasta} onChange={val=>updateVentana(v.id,"hasta",val)} />
+              </div>
+            </div>
+            <div style={{ display:"flex", alignItems:"center", gap:"7px" }}>
+              {invalid
+                ? <span style={{ fontSize:"11px", fontWeight:"700", color:"#ef4444", background:"#fef2f2", padding:"3px 8px", borderRadius:"5px" }}>Hora inválida</span>
+                : <span style={{ fontSize:"11.5px", fontWeight:"700", color:"#1a56a0", background:"#eff6ff", padding:"3px 8px", borderRadius:"5px", whiteSpace:"nowrap" }}>{v.desde} – {v.hasta}</span>
+              }
+              {ventanas.length>1&&(
+                <button onClick={()=>removeVentana(v.id)} title="Eliminar ventana" style={{ background:"none", border:"none", cursor:"pointer", color:"#9ca3af", fontSize:"16px", padding:"0 2px", lineHeight:1, display:"flex", alignItems:"center" }}
+                  onMouseEnter={e=>e.currentTarget.style.color="#ef4444"}
+                  onMouseLeave={e=>e.currentTarget.style.color="#9ca3af"}
+                >×</button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      {overlap&&(
+        <div style={{ background:"#fef2f2", border:"1px solid #fecaca", borderRadius:"7px", padding:"8px 12px", display:"flex", gap:"7px", alignItems:"center" }}>
+          <span>⚠️</span>
+          <p style={{ margin:0, fontSize:"12px", color:"#dc2626" }}>Dos o más ventanas se superponen. Revisa los horarios.</p>
+        </div>
+      )}
+
+      {error&&!overlap&&(
+        <p style={{ fontSize:"11.5px", color:"#ef4444", margin:0 }}>⚠ {error}</p>
+      )}
+
+      {ventanas.length<4&&(
+        <button onClick={addVentana} style={{ background:"#fff", border:"1.5px dashed #d1d5db", borderRadius:"9px", padding:"8px 14px", color:"#6b7280", fontSize:"12.5px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit", display:"flex", alignItems:"center", gap:"6px", transition:"all 0.15s" }}
+          onMouseEnter={e=>{e.currentTarget.style.borderColor="#1a56a0";e.currentTarget.style.color="#1a56a0";e.currentTarget.style.background="#f8fbff";}}
+          onMouseLeave={e=>{e.currentTarget.style.borderColor="#d1d5db";e.currentTarget.style.color="#6b7280";e.currentTarget.style.background="#fff";}}
+        >
+          <span style={{ fontSize:"16px", lineHeight:1 }}>+</span>
+          Agregar ventana horaria
+          <span style={{ marginLeft:"auto", fontSize:"11px", color:"#9ca3af" }}>{ventanas.length}/4</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function InfoBox({ children }) {
+  return <div style={{ background:"#eff6ff", border:"1px solid #bfdbfe", borderRadius:"8px", padding:"10px 14px", display:"flex", gap:"9px" }}><span style={{ fontSize:"14px" }}>ℹ️</span><p style={{ margin:0, fontSize:"12.5px", color:"#1e40af", lineHeight:"1.5" }}>{children}</p></div>;
+}
+
+function WarnBox({ children }) {
+  return <div style={{ background:"#fffbeb", border:"1px solid #fde68a", borderRadius:"8px", padding:"10px 14px", display:"flex", gap:"9px" }}><span style={{ fontSize:"14px" }}>⚠️</span><p style={{ margin:0, fontSize:"12.5px", color:"#92400e", lineHeight:"1.5" }}>{children}</p></div>;
+}
+
+function Section({ title, children }) {
+  return (
+    <div style={{ background:"#f8fafc", border:"1px solid #e5e7eb", borderRadius:"10px", padding:"18px", display:"flex", flexDirection:"column", gap:"14px" }}>
+      <p style={{ margin:0, fontSize:"11px", fontWeight:"800", color:"#6b7280", textTransform:"uppercase", letterSpacing:"0.08em" }}>{title}</p>
+      {children}
+    </div>
+  );
+}
+
+// ── Sidebar ────────────────────────────────────────────────────────────────────
+function Sidebar({ activePage }) {
+  return (
+    <div style={{ width:"210px", flexShrink:0, background:"#fff", borderRight:"1px solid #e5e7eb", height:"100vh", overflowY:"auto", position:"sticky", top:0 }}>
+      <div style={{ padding:"14px 16px 10px", borderBottom:"1px solid #f3f4f6" }}>
+        <div style={{ display:"inline-flex", flexDirection:"column", background:"#003087", borderRadius:"6px", padding:"4px 8px" }}>
+          <span style={{ color:"#fff", fontSize:"14px", fontWeight:"800", lineHeight:1.1 }}>Blue</span>
+          <span style={{ color:"#f97316", fontSize:"8px", fontWeight:"700", letterSpacing:"0.05em" }}>express CONCE</span>
+        </div>
+      </div>
+      {[
+        { icon:"📋", label:"Asignación de pedidos" },
+        { icon:"🏪", label:"Retiro en tienda" },
+        { icon:"📦", label:"Retiros", active:true },
+        { icon:"📍", label:"Mis Destinos", highlight:activePage==="destinos" },
+        { icon:"🔗", label:"Integraciones" },
+        { icon:"🛒", label:"Mis Productos" },
+        { icon:"📝", label:"Solicitud de materiales" },
+        { icon:"⚙️", label:"Administrador" },
+        { icon:"💳", label:"Pagos", badge:"Nuevo" },
+      ].map(item=>(
+        <div key={item.label} style={{ padding:"9px 16px", fontSize:"13px", color:item.highlight?"#003087":item.active?"#1a56a0":"#374151", background:item.highlight?"#eff6ff":item.active?"#f0f6ff":"transparent", borderLeft:item.highlight?"3px solid #003087":item.active?"3px solid #1a56a0":"3px solid transparent", cursor:"pointer", fontWeight:item.highlight||item.active?"700":"500", display:"flex", alignItems:"center", gap:"9px" }}>
+          <span style={{ fontSize:"14px" }}>{item.icon}</span>
+          <span style={{ flex:1 }}>{item.label}</span>
+          {item.badge&&<span style={{ background:"#f97316", color:"#fff", fontSize:"9px", fontWeight:"700", padding:"2px 5px", borderRadius:"4px" }}>Nuevo</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Topbar() {
+  return (
+    <div style={{ background:"#003087", padding:"0 24px", height:"52px", display:"flex", alignItems:"center", justifyContent:"space-between", position:"sticky", top:0, zIndex:100 }}>
+      <div style={{ background:"rgba(255,255,255,0.1)", border:"1px solid rgba(255,255,255,0.18)", borderRadius:"8px", padding:"7px 14px", display:"flex", alignItems:"center", gap:"8px", width:"300px" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span style={{ color:"rgba(255,255,255,0.45)", fontSize:"12.5px" }}>Ingresa el N° de OS para hacer seguimiento</span>
+      </div>
+      <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+        <div style={{ width:"30px", height:"30px", borderRadius:"50%", background:"#f97316", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:"13px", fontWeight:"700" }}>U</div>
+        <span style={{ color:"#fff", fontSize:"13px", fontWeight:"600" }}>USUARIO DE ›</span>
+      </div>
+    </div>
+  );
+}
+
+// ── Destino Card ───────────────────────────────────────────────────────────────
+function DestinoCard({ destino }) {
+  const tipo = TIPO_MAP[destino.tipo];
+  return (
+    <div style={{ background:"#fff", border:"1.5px solid #e5e7eb", borderRadius:"10px", padding:"14px 16px", cursor:"pointer", display:"flex", gap:"14px", alignItems:"flex-start", transition:"all 0.15s" }}
+      onMouseEnter={e=>{e.currentTarget.style.borderColor="#1a56a0";e.currentTarget.style.boxShadow="0 2px 10px rgba(26,86,160,0.1)";}}
+      onMouseLeave={e=>{e.currentTarget.style.borderColor="#e5e7eb";e.currentTarget.style.boxShadow="none";}}
+    >
+      <div style={{ width:"40px", height:"40px", borderRadius:"10px", background:"#f0f4f8", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"20px", flexShrink:0 }}>{tipo?.icon}</div>
+      <div style={{ flex:1 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:"8px", marginBottom:"2px", flexWrap:"wrap" }}>
+          <p style={{ margin:0, fontSize:"13.5px", fontWeight:"700", color:"#1a202c" }}>{destino.nombre}</p>
+          <span style={{ fontSize:"10px", fontWeight:"700", color:"#6b7280", background:"#f3f4f6", padding:"2px 6px", borderRadius:"4px", textTransform:"uppercase", letterSpacing:"0.05em" }}>{tipo?.label}</span>
+          {destino.tipo==="mall"&&<span style={{ fontSize:"10px", fontWeight:"700", color:"#1a56a0", background:"#eff6ff", padding:"2px 6px", borderRadius:"4px" }}>🔒 Estandarizado</span>}
+        </div>
+        <p style={{ margin:0, fontSize:"12px", color:"#6b7280" }}>
+          {destino.tipo==="mall" ? `${destino.mallNombre} · Local ${destino.local} · ${destino.nivel}` : destino.direccion}
+        </p>
+        <div style={{ display:"flex", gap:"12px", marginTop:"6px" }}>
+          <span style={{ fontSize:"11.5px", color:"#9ca3af" }}>🕐 {destino.ventanas?destino.ventanas.map(v=>`${v.desde}–${v.hasta}`).join(", "):destino.horario||"—"}</span>
+          <span style={{ fontSize:"11.5px", color:"#9ca3af" }}>📍 {destino.comuna}</span>
+        </div>
+      </div>
+      <span style={{ color:"#9ca3af", fontSize:"18px", alignSelf:"center" }}>›</span>
+    </div>
+  );
+}
+
+// ── Form General ───────────────────────────────────────────────────────────────
+function FormGeneral({ tipo, onSave, onCancel }) {
+  const [form,setForm]=useState({ nombre:"", region:"", comuna:"", direccion:"", depto:"", recepcion:"", ventanas:[{id:1,desde:"09:00",hasta:"13:00"}], instrucciones:[], nota:"" });
+  const [errors,setErrors]=useState({});
+  const set=(f,v)=>{setForm(p=>({...p,[f]:v}));if(errors[f])setErrors(p=>({...p,[f]:null}));};
+  const toggleI=(i)=>set("instrucciones",form.instrucciones.includes(i)?form.instrucciones.filter(x=>x!==i):[...form.instrucciones,i]);
+  const comunas=form.region?(COMUNAS_POR_REGION[form.region]||[]):[];
+  const recepciones=TIPO_RECEPCION[tipo]||[];
+
+  const validate=()=>{
+    const e={};
+    if(!form.nombre.trim())e.nombre="Requerido";
+    if(!form.region)e.region="Requerido";
+    if(!form.comuna)e.comuna="Requerido";
+    if(!form.direccion.trim())e.direccion="Requerido";
+    return e;
+  };
+
+  const handleSave=()=>{
+    const errs=validate();
+    setErrors(errs);
+    if(Object.keys(errs).length===0)onSave({...form,tipo});
+  };
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"16px" }}>
+      <Section title="Identificación del punto">
+        <BxInput label="Nombre del punto" required value={form.nombre} onChange={v=>set("nombre",v)} placeholder={`Ej: ${TIPO_MAP[tipo]?.label} Alto Las Condes`} error={errors.nombre} />
+      </Section>
+
+      <Section title="Ubicación">
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px" }}>
+          <BxSelect label="Región" required value={form.region} onChange={v=>{set("region",v);set("comuna","");}} options={REGIONES} placeholder="Seleccionar región" error={errors.region} />
+          <BxSelect label="Comuna" required value={form.comuna} onChange={v=>set("comuna",v)} options={comunas} placeholder={form.region?"Seleccionar comuna":"Primero elige región"} error={errors.comuna} disabled={!form.region} />
+        </div>
+        <BxInput label="Dirección exacta" required value={form.direccion} onChange={v=>set("direccion",v)} placeholder="Calle y número" error={errors.direccion} />
+        <BxInput label="Depto / Local / Piso" value={form.depto} onChange={v=>set("depto",v)} placeholder="Ej: Local 4B / Piso 2" />
+      </Section>
+
+      <Section title="Perfil logístico">
+        <div><Label>Tipo de recepción</Label><BtnGroup options={recepciones} value={form.recepcion} onChange={v=>set("recepcion",v)} /></div>
+        <div><Label>Ventana{form.ventanas.length>1?"s":""} horaria{form.ventanas.length>1?"s":""} de recepción</Label><VentanasHorario ventanas={form.ventanas} onChange={v=>set("ventanas",v)} /></div>
+        <div><Label>Instrucciones operacionales</Label><Chips options={INSTRUCCIONES_CHIPS} selected={form.instrucciones} onToggle={toggleI} /></div>
+        <BxInput label="Nota adicional (opcional)" value={form.nota} onChange={v=>set("nota",v)} placeholder="Máx 100 caracteres" maxLength={100} hint={`${form.nota.length}/100`} />
+      </Section>
+
+      {Object.keys(errors).length>0&&(
+        <div style={{ background:"#fef2f2", border:"1px solid #fecaca", borderRadius:"8px", padding:"12px 16px" }}>
+          <p style={{ margin:"0 0 4px", fontSize:"13px", fontWeight:"700", color:"#dc2626" }}>Completa los campos requeridos:</p>
+          <ul style={{ margin:0, paddingLeft:"16px" }}>{Object.values(errors).map((e,i)=><li key={i} style={{ fontSize:"12.5px", color:"#dc2626" }}>{e}</li>)}</ul>
+        </div>
+      )}
+
+      <div style={{ display:"flex", gap:"10px" }}>
+        <button onClick={onCancel} style={{ background:"#fff", border:"1.5px solid #d1d5db", borderRadius:"8px", padding:"10px 18px", color:"#374151", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit" }}>← Cancelar</button>
+        <button onClick={handleSave} style={{ flex:1, background:"#003087", border:"none", borderRadius:"8px", padding:"11px 24px", color:"#fff", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit", boxShadow:"0 2px 8px rgba(0,48,135,0.25)" }}>Guardar destino →</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Form Mall ──────────────────────────────────────────────────────────────────
+function FormMall({ onSave, onCancel, existentes }) {
+  const [step,setStep]=useState(1);
+  const [region,setRegion]=useState("");
+  const [comuna,setComuna]=useState("");
+  const [mall,setMall]=useState(null);
+  const [form,setForm]=useState({ nombreInterno:"", local:"", acceso:"", nivel:"", ventanas:[{id:1,desde:"09:00",hasta:"13:00"}], instrucciones:[], nota:"" });
+  const [errors,setErrors]=useState({});
+
+  const comunas=region?(COMUNAS_POR_REGION[region]||[]):[];
+  const malls=comuna?(MALLS_POR_COMUNA[comuna]||[]):[];
+  const set=(f,v)=>{setForm(p=>({...p,[f]:v}));if(errors[f])setErrors(p=>({...p,[f]:null}));};
+  const toggleI=(i)=>set("instrucciones",form.instrucciones.includes(i)?form.instrucciones.filter(x=>x!==i):[...form.instrucciones,i]);
+  const isDup=mall&&form.local&&existentes.some(d=>d.tipo==="mall"&&d.mallNombre===mall.nombre&&d.local===form.local.trim());
+
+  const handleSave=()=>{
+    const e={};
+    if(!form.nombreInterno.trim())e.nombreInterno="Requerido";
+    if(!form.local.trim())e.local="Requerido";
+    if(!form.acceso)e.acceso="Requerido";
+    if(!form.ventanas||form.ventanas.length===0)e.ventanas="Debes definir al menos una ventana horaria";
+    if(isDup)e.local=`Ya existe un destino en ${mall.nombre} – Local ${form.local}`;
+    setErrors(e);
+    if(Object.keys(e).length===0)onSave({ tipo:"mall", nombre:form.nombreInterno, mallNombre:mall.nombre, mallDireccion:mall.direccion, local:form.local, acceso:form.acceso, nivel:form.nivel, ventanas:form.ventanas, instrucciones:form.instrucciones, nota:form.nota, region, comuna });
+  };
+
+  const stepLabels=["Región y comuna","Seleccionar mall","Datos del local"];
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:"16px" }}>
+      {/* Progress */}
+      <div style={{ display:"flex", alignItems:"center" }}>
+        {stepLabels.map((l,i)=>(
+          <div key={i} style={{ display:"flex", alignItems:"center", flex:i<stepLabels.length-1?1:"none" }}>
+            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:"3px" }}>
+              <div style={{ width:"26px", height:"26px", borderRadius:"50%", background:step>i+1?"#003087":step===i+1?"#1a56a0":"#e5e7eb", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"11px", fontWeight:"700", color:step>=i+1?"#fff":"#9ca3af" }}>{step>i+1?"✓":i+1}</div>
+              <span style={{ fontSize:"10.5px", color:step===i+1?"#1a56a0":"#9ca3af", fontWeight:step===i+1?"700":"400", whiteSpace:"nowrap" }}>{l}</span>
+            </div>
+            {i<stepLabels.length-1&&<div style={{ flex:1, height:"2px", margin:"0 4px", marginBottom:"14px", background:step>i+1?"#003087":"#e5e7eb" }} />}
+          </div>
+        ))}
+      </div>
+
+      {step===1&&(
+        <>
+          <InfoBox>Para estandarizar las direcciones de mall, primero ubica la región y comuna. Luego podrás elegir el mall de la lista oficial.</InfoBox>
+          <Section title="Ubicación del mall">
+            <BxSelect label="Región" required value={region} onChange={v=>{setRegion(v);setComuna("");setMall(null);}} options={REGIONES} placeholder="Seleccionar región" />
+            <BxSelect label="Comuna" required value={comuna} onChange={v=>{setComuna(v);setMall(null);}} options={comunas} placeholder={region?"Seleccionar comuna":"Primero elige región"} disabled={!region} />
+            {comuna&&malls.length===0&&<WarnBox>No tenemos malls registrados en <strong>{comuna}</strong>. Contacta a soporte para agregar uno a la base de datos.</WarnBox>}
+          </Section>
+          <button onClick={()=>{if(region&&comuna&&malls.length>0)setStep(2);}} style={{ background:region&&comuna&&malls.length>0?"#003087":"#e5e7eb", border:"none", borderRadius:"8px", padding:"11px 24px", color:region&&comuna&&malls.length>0?"#fff":"#9ca3af", fontSize:"13.5px", fontWeight:"700", cursor:region&&comuna&&malls.length>0?"pointer":"not-allowed", fontFamily:"inherit" }}>Continuar →</button>
+        </>
+      )}
+
+      {step===2&&(
+        <>
+          <InfoBox><strong>{malls.length} mall{malls.length!==1?"s":""}</strong> encontrado{malls.length!==1?"s":""} en {comuna}. La dirección se autocompleta — no es editable.</InfoBox>
+          <Section title={`Malls disponibles en ${comuna}`}>
+            <div style={{ display:"flex", flexDirection:"column", gap:"8px" }}>
+              {malls.map(m=>(
+                <div key={m.id} onClick={()=>setMall(m)} style={{ border:`1.5px solid ${mall?.id===m.id?"#003087":"#e5e7eb"}`, borderRadius:"10px", padding:"12px 14px", cursor:"pointer", background:mall?.id===m.id?"#eff6ff":"#fff", transition:"all 0.15s", display:"flex", justifyContent:"space-between", alignItems:"center" }}
+                  onMouseEnter={e=>{if(mall?.id!==m.id){e.currentTarget.style.borderColor="#bfdbfe";e.currentTarget.style.background="#f9fafb";}}}
+                  onMouseLeave={e=>{if(mall?.id!==m.id){e.currentTarget.style.borderColor="#e5e7eb";e.currentTarget.style.background="#fff";}}}
+                >
+                  <div>
+                    <p style={{ margin:"0 0 2px", fontSize:"13.5px", fontWeight:"700", color:"#1a202c" }}>{m.nombre}</p>
+                    <p style={{ margin:0, fontSize:"12px", color:"#6b7280" }}>📍 {m.direccion}</p>
+                  </div>
+                  {mall?.id===m.id&&<span style={{ color:"#003087", fontSize:"18px", fontWeight:"700" }}>✓</span>}
+                </div>
+              ))}
+            </div>
+          </Section>
+          {mall&&(
+            <div style={{ background:"#f0fdf4", border:"1px solid #bbf7d0", borderRadius:"8px", padding:"10px 14px" }}>
+              <p style={{ margin:"0 0 2px", fontSize:"12px", fontWeight:"700", color:"#166534" }}>✅ Dirección estandarizada cargada automáticamente:</p>
+              <p style={{ margin:0, fontSize:"12.5px", color:"#15803d", fontWeight:"600", fontFamily:"monospace" }}>{mall.direccion}</p>
+            </div>
+          )}
+          <div style={{ display:"flex", gap:"10px" }}>
+            <button onClick={()=>setStep(1)} style={{ background:"#fff", border:"1.5px solid #d1d5db", borderRadius:"8px", padding:"10px 18px", color:"#374151", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit" }}>← Volver</button>
+            <button onClick={()=>{if(mall)setStep(3);}} style={{ flex:1, background:mall?"#003087":"#e5e7eb", border:"none", borderRadius:"8px", padding:"11px 24px", color:mall?"#fff":"#9ca3af", fontSize:"13.5px", fontWeight:"700", cursor:mall?"pointer":"not-allowed", fontFamily:"inherit" }}>Continuar →</button>
+          </div>
+        </>
+      )}
+
+      {step===3&&(
+        <>
+          {/* Mall badge fijo */}
+          <div style={{ background:"#f0f4f8", border:"1px solid #e5e7eb", borderRadius:"10px", padding:"12px 16px", display:"flex", gap:"12px", alignItems:"center" }}>
+            <span style={{ fontSize:"22px" }}>🏬</span>
+            <div style={{ flex:1 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:"8px" }}>
+                <p style={{ margin:"0 0 1px", fontSize:"13px", fontWeight:"700", color:"#374151" }}>{mall.nombre}</p>
+                <span style={{ background:"#003087", color:"#fff", fontSize:"10px", padding:"2px 6px", borderRadius:"4px" }}>Estandarizado</span>
+              </div>
+              <p style={{ margin:0, fontSize:"12px", color:"#6b7280" }}>{mall.direccion}</p>
+            </div>
+            <div style={{ display:"flex", alignItems:"center", gap:"4px", background:"#eff6ff", padding:"4px 8px", borderRadius:"6px" }}>
+              <span style={{ fontSize:"11px" }}>🔒</span>
+              <span style={{ fontSize:"11px", color:"#1a56a0", fontWeight:"700" }}>No editable</span>
+            </div>
+          </div>
+
+          <Section title="Datos del local">
+            <BxInput label="Nombre interno del punto" required value={form.nombreInterno} onChange={v=>set("nombreInterno",v)} placeholder='Ej: "Tienda Adidas – Local 305"' error={errors.nombreInterno} />
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px" }}>
+              <BxInput label="Número de local" required value={form.local} onChange={v=>set("local",v)} placeholder="Ej: 305" error={errors.local} />
+              <BxSelect label="Nivel / Piso" value={form.nivel} onChange={v=>set("nivel",v)} options={NIVELES} placeholder="Seleccionar nivel" />
+            </div>
+            {isDup&&<WarnBox>Ya existe un destino guardado en <strong>{mall.nombre} – Local {form.local}</strong>.</WarnBox>}
+          </Section>
+
+          <Section title="Acceso y recepción">
+            <div>
+              <Label required>Tipo de acceso</Label>
+              <BtnGroup options={TIPO_RECEPCION["mall"]} value={form.acceso} onChange={v=>set("acceso",v)} />
+              {errors.acceso&&<p style={{ fontSize:"11.5px", color:"#ef4444", marginTop:3 }}>⚠ {errors.acceso}</p>}
+            </div>
+            <div>
+              <Label required>Ventana{form.ventanas.length>1?"s":""} horaria{form.ventanas.length>1?"s":""} de recepción</Label>
+              <VentanasHorario ventanas={form.ventanas} onChange={v=>set("ventanas",v)} error={errors.ventanas} />
+            </div>
+          </Section>
+
+          <Section title="Instrucciones">
+            <Chips options={INSTRUCCIONES_CHIPS} selected={form.instrucciones} onToggle={toggleI} />
+            <BxInput label="Nota adicional (opcional)" value={form.nota} onChange={v=>set("nota",v)} placeholder="Máx 100 caracteres" maxLength={100} hint={`${form.nota.length}/100`} />
+          </Section>
+
+          {Object.keys(errors).length>0&&(
+            <div style={{ background:"#fef2f2", border:"1px solid #fecaca", borderRadius:"8px", padding:"12px 16px" }}>
+              <p style={{ margin:0, fontSize:"13px", fontWeight:"700", color:"#dc2626" }}>Completa los campos requeridos</p>
+            </div>
+          )}
+
+          <div style={{ display:"flex", gap:"10px" }}>
+            <button onClick={()=>setStep(2)} style={{ background:"#fff", border:"1.5px solid #d1d5db", borderRadius:"8px", padding:"10px 18px", color:"#374151", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit" }}>← Volver</button>
+            <button onClick={handleSave} style={{ flex:1, background:"#003087", border:"none", borderRadius:"8px", padding:"11px 24px", color:"#fff", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit", boxShadow:"0 2px 8px rgba(0,48,135,0.25)" }}>Guardar destino →</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Root ───────────────────────────────────────────────────────────────────────
+export default function MisDestinos() {
+  const [view,setView]=useState("lista");
+  const [tipoSel,setTipoSel]=useState(null);
+  const [destinos,setDestinos]=useState(DESTINOS_MOCK);
+  const [busqueda,setBusqueda]=useState("");
+  const [filtro,setFiltro]=useState("todos");
+  const [nuevo,setNuevo]=useState(null);
+
+  const handleSave=(data)=>{
+    const d={...data,id:`d${Date.now()}`};
+    setDestinos(p=>[d,...p]);
+    setNuevo(d);
+    setView("success");
+  };
+
+  const filtrados=destinos.filter(d=>{
+    const matchT=filtro==="todos"||d.tipo===filtro;
+    const matchB=d.nombre.toLowerCase().includes(busqueda.toLowerCase())||(d.mallNombre||"").toLowerCase().includes(busqueda.toLowerCase());
+    return matchT&&matchB;
+  });
+
+  return (
+    <div style={{ display:"flex", minHeight:"100vh", fontFamily:"'Nunito Sans', sans-serif", background:"#f0f4f8" }}>
+      {/* Global styles loaded via <head> */}
+
+      <Sidebar activePage="destinos" />
+
+      <div style={{ flex:1, display:"flex", flexDirection:"column" }}>
+        <Topbar />
+
+        <div style={{ padding:"24px 32px", flex:1, maxWidth:"880px" }}>
+
+          {/* ── LISTA ── */}
+          {view==="lista"&&(
+            <>
+              <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", marginBottom:"24px" }}>
+                <div>
+                  <h1 style={{ fontSize:"22px", fontWeight:"800", color:"#1a202c", margin:"0 0 4px" }}>Mis Destinos</h1>
+                  <p style={{ margin:0, fontSize:"13px", color:"#6b7280" }}>Puntos de entrega reutilizables. Los malls tienen dirección estandarizada automáticamente.</p>
+                </div>
+                <button onClick={()=>setView("elegirTipo")} style={{ background:"#003087", border:"none", borderRadius:"9px", padding:"11px 18px", color:"#fff", fontSize:"13.5px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit", display:"flex", alignItems:"center", gap:"7px", boxShadow:"0 2px 8px rgba(0,48,135,0.25)", flexShrink:0 }}>
+                  <span style={{ fontSize:"16px" }}>+</span> Crear nuevo destino
+                </button>
+              </div>
+
+              <div style={{ display:"flex", gap:"10px", marginBottom:"16px", flexWrap:"wrap" }}>
+                <div style={{ flex:1, minWidth:"200px", position:"relative" }}>
+                  <svg style={{ position:"absolute", left:"12px", top:"50%", transform:"translateY(-50%)" }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar destino..." style={{ width:"100%", border:"1.5px solid #d1d5db", borderRadius:"8px", padding:"9px 12px 9px 34px", fontSize:"13.5px", outline:"none", fontFamily:"inherit", background:"#fff" }} />
+                </div>
+                <div style={{ display:"flex", gap:"6px", flexWrap:"wrap" }}>
+                  {[{id:"todos",label:"Todos"},...TIPOS_DESTINO.map(t=>({id:t.id,label:`${t.icon} ${t.label}`}))].map(f=>(
+                    <button key={f.id} onClick={()=>setFiltro(f.id)} style={{ background:filtro===f.id?"#003087":"#fff", border:`1.5px solid ${filtro===f.id?"#003087":"#d1d5db"}`, borderRadius:"8px", padding:"7px 12px", color:filtro===f.id?"#fff":"#6b7280", fontSize:"12px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit" }}>{f.label}</button>
+                  ))}
+                </div>
+              </div>
+
+              <p style={{ fontSize:"12px", color:"#9ca3af", marginBottom:"12px" }}>
+                {filtrados.length} destino{filtrados.length!==1?"s":""} guardado{filtrados.length!==1?"s":""}
+                {destinos.filter(d=>d.tipo==="mall").length>0&&<span style={{ marginLeft:"10px", color:"#1a56a0", fontWeight:"600" }}>🔒 {destinos.filter(d=>d.tipo==="mall").length} mall{destinos.filter(d=>d.tipo==="mall").length!==1?"s":""} con dirección estandarizada</span>}
+              </p>
+
+              <div style={{ display:"flex", flexDirection:"column", gap:"8px" }}>
+                {filtrados.length===0?(
+                  <div style={{ textAlign:"center", padding:"48px 0", color:"#9ca3af" }}>
+                    <div style={{ fontSize:"40px", marginBottom:"12px" }}>📍</div>
+                    <p style={{ fontSize:"14px", fontWeight:"600" }}>No hay destinos que coincidan</p>
+                  </div>
+                ):filtrados.map(d=><DestinoCard key={d.id} destino={d} />)}
+              </div>
+            </>
+          )}
+
+          {/* ── ELEGIR TIPO ── */}
+          {view==="elegirTipo"&&(
+            <>
+              <div style={{ display:"flex", alignItems:"center", gap:"8px", marginBottom:"20px" }}>
+                <button onClick={()=>setView("lista")} style={{ background:"none", border:"none", cursor:"pointer", color:"#6b7280", fontSize:"13px", padding:0, fontFamily:"inherit" }}>← Volver</button>
+                <span style={{ color:"#d1d5db" }}>/</span>
+                <span style={{ color:"#374151", fontSize:"13px", fontWeight:"600" }}>Crear nuevo destino</span>
+              </div>
+              <div style={{ background:"#fff", borderRadius:"12px", border:"1px solid #e5e7eb", padding:"28px 32px" }}>
+                <h2 style={{ fontSize:"18px", fontWeight:"800", color:"#1a202c", margin:"0 0 6px" }}>¿Qué tipo de destino quieres crear?</h2>
+                <p style={{ fontSize:"13px", color:"#6b7280", margin:"0 0 24px" }}>El tipo determina el formulario y las validaciones del destino.</p>
+                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:"10px" }}>
+                  {TIPOS_DESTINO.map(tipo=>(
+                    <div key={tipo.id} onClick={()=>{setTipoSel(tipo.id);setView(tipo.id==="mall"?"formMall":"formGeneral");}}
+                      style={{ border:"1.5px solid #e5e7eb", borderRadius:"10px", padding:"16px", cursor:"pointer", transition:"all 0.15s", background:"#fff", display:"flex", flexDirection:"column", gap:"6px" }}
+                      onMouseEnter={e=>{e.currentTarget.style.borderColor="#1a56a0";e.currentTarget.style.background="#f8fbff";e.currentTarget.style.boxShadow="0 2px 10px rgba(26,86,160,0.08)";}}
+                      onMouseLeave={e=>{e.currentTarget.style.borderColor="#e5e7eb";e.currentTarget.style.background="#fff";e.currentTarget.style.boxShadow="none";}}
+                    >
+                      <div style={{ display:"flex", alignItems:"center", gap:"8px" }}>
+                        <span style={{ fontSize:"22px" }}>{tipo.icon}</span>
+                        <span style={{ fontSize:"14px", fontWeight:"700", color:"#1a202c" }}>{tipo.label}</span>
+                        {tipo.id==="mall"&&<span style={{ marginLeft:"auto", fontSize:"10px", fontWeight:"700", color:"#1a56a0", background:"#eff6ff", padding:"2px 6px", borderRadius:"4px" }}>Guiado</span>}
+                      </div>
+                      <p style={{ margin:0, fontSize:"12px", color:"#6b7280" }}>{tipo.desc}</p>
+                      {tipo.id==="mall"&&<p style={{ margin:0, fontSize:"11.5px", color:"#f97316", fontWeight:"600" }}>⚡ Dirección estandarizada automática</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ── FORM GENERAL ── */}
+          {view==="formGeneral"&&tipoSel&&(
+            <>
+              <div style={{ display:"flex", alignItems:"center", gap:"8px", marginBottom:"20px" }}>
+                <button onClick={()=>setView("elegirTipo")} style={{ background:"none", border:"none", cursor:"pointer", color:"#6b7280", fontSize:"13px", padding:0, fontFamily:"inherit" }}>← Volver</button>
+                <span style={{ color:"#d1d5db" }}>/</span>
+                <span style={{ color:"#374151", fontSize:"13px", fontWeight:"600" }}>{TIPO_MAP[tipoSel]?.icon} Nuevo: {TIPO_MAP[tipoSel]?.label}</span>
+              </div>
+              <div style={{ background:"#fff", borderRadius:"12px", border:"1px solid #e5e7eb", padding:"28px 32px" }}>
+                <h2 style={{ fontSize:"18px", fontWeight:"800", color:"#1a202c", margin:"0 0 20px" }}>Datos del destino</h2>
+                <FormGeneral tipo={tipoSel} onSave={handleSave} onCancel={()=>setView("elegirTipo")} />
+              </div>
+            </>
+          )}
+
+          {/* ── FORM MALL ── */}
+          {view==="formMall"&&(
+            <>
+              <div style={{ display:"flex", alignItems:"center", gap:"8px", marginBottom:"20px" }}>
+                <button onClick={()=>setView("elegirTipo")} style={{ background:"none", border:"none", cursor:"pointer", color:"#6b7280", fontSize:"13px", padding:0, fontFamily:"inherit" }}>← Volver</button>
+                <span style={{ color:"#d1d5db" }}>/</span>
+                <span style={{ color:"#374151", fontSize:"13px", fontWeight:"600" }}>🏬 Nuevo: Mall</span>
+                <span style={{ marginLeft:"6px", fontSize:"11px", fontWeight:"700", color:"#1a56a0", background:"#eff6ff", padding:"2px 8px", borderRadius:"4px" }}>Flujo guiado</span>
+              </div>
+              <div style={{ background:"#fff", borderRadius:"12px", border:"1px solid #e5e7eb", padding:"28px 32px" }}>
+                <h2 style={{ fontSize:"18px", fontWeight:"800", color:"#1a202c", margin:"0 0 6px" }}>Destino en Mall</h2>
+                <p style={{ fontSize:"13px", color:"#6b7280", margin:"0 0 20px" }}>La dirección del mall se autocompleta automáticamente para garantizar estandarización y evitar incidencias operativas.</p>
+                <FormMall onSave={handleSave} onCancel={()=>setView("elegirTipo")} existentes={destinos} />
+              </div>
+            </>
+          )}
+
+          {/* ── SUCCESS ── */}
+          {view==="success"&&nuevo&&(
+            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"60vh" }}>
+              <div style={{ background:"#fff", borderRadius:"16px", border:"1px solid #e5e7eb", padding:"40px 48px", textAlign:"center", maxWidth:"480px", width:"100%" }}>
+                <div style={{ width:"60px", height:"60px", background:"#f0fdf4", borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"28px", margin:"0 auto 16px" }}>✅</div>
+                <h2 style={{ fontSize:"20px", fontWeight:"800", color:"#1a202c", margin:"0 0 8px" }}>¡Destino guardado!</h2>
+                <p style={{ fontSize:"13.5px", color:"#6b7280", margin:"0 0 20px", lineHeight:"1.5" }}><strong style={{ color:"#1a202c" }}>{nuevo.nombre}</strong> ha sido guardado como destino reutilizable en tu cuenta.</p>
+                <div style={{ background:"#f8fafc", border:"1px solid #e5e7eb", borderRadius:"10px", padding:"14px 16px", textAlign:"left", marginBottom:"20px" }}>
+                  {nuevo.tipo==="mall"?(
+                    <>
+                      <p style={{ margin:"0 0 3px", fontSize:"12px", fontWeight:"700", color:"#374151" }}>🏬 {nuevo.mallNombre}</p>
+                      <p style={{ margin:"0 0 3px", fontSize:"12px", color:"#6b7280" }}>📍 {nuevo.mallDireccion}</p>
+                      <p style={{ margin:"0 0 3px", fontSize:"12px", color:"#6b7280" }}>Local {nuevo.local}{nuevo.nivel?` · ${nuevo.nivel}`:""}{nuevo.acceso?` · ${nuevo.acceso}`:""}</p>
+                    </>
+                  ):(
+                    <>
+                      <p style={{ margin:"0 0 3px", fontSize:"12px", fontWeight:"700", color:"#374151" }}>{TIPO_MAP[nuevo.tipo]?.icon} {nuevo.nombre}</p>
+                      <p style={{ margin:"0 0 3px", fontSize:"12px", color:"#6b7280" }}>📍 {nuevo.direccion}, {nuevo.comuna}</p>
+                    </>
+                  )}
+                  <p style={{ margin:0, fontSize:"12px", color:"#6b7280" }}>🕐 {nuevo.ventanas?nuevo.ventanas.map(v=>`${v.desde}–${v.hasta}`).join(", "):nuevo.horario||"—"}</p>
+                </div>
+                <div style={{ display:"flex", gap:"10px" }}>
+                  <button onClick={()=>{setView("lista");setNuevo(null);}} style={{ flex:1, background:"#fff", border:"1.5px solid #d1d5db", borderRadius:"8px", padding:"10px", color:"#374151", fontSize:"13px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit" }}>Ver mis destinos</button>
+                  <button onClick={()=>{setView("elegirTipo");setNuevo(null);}} style={{ flex:1, background:"#003087", border:"none", borderRadius:"8px", padding:"10px", color:"#fff", fontSize:"13px", fontWeight:"700", cursor:"pointer", fontFamily:"inherit" }}>+ Crear otro</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<MisDestinos />);
+  </script>
+</body>
+</html>
